@@ -11,3 +11,4 @@ Disallow: /custom_order_file.php
 Disallow: /payment_maintenance.php
 
 Sitemap: https://azarkhamineh.ir/sitemap.php
+Sitemap: https://azarkhamineh.ir/sitemap-google.php
