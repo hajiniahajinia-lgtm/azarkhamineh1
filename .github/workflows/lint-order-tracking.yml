@@ -1,0 +1,35 @@
+name: Validate order tracking PHP
+
+on:
+  push:
+    branches:
+      - feature/order-tracking-prep
+    paths:
+      - 'profile.php'
+      - 'admin_orders.php'
+      - 'order_detail.php'
+      - 'order_success.php'
+      - 'admin_shipping.php'
+      - 'order_tracking.php'
+      - '.github/workflows/lint-order-tracking.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  php-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PHP CLI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php-cli
+      - name: Check PHP syntax
+        run: |
+          php -l profile.php
+          php -l admin_orders.php
+          php -l order_detail.php
+          php -l order_success.php
+          php -l admin_shipping.php
+          php -l order_tracking.php

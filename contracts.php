@@ -1,0 +1,11 @@
+<?php
+session_start();require_once __DIR__.'/db.php';
+if(empty($_SESSION['user_id'])){header('Location: login.php');exit;}
+$user=(int)$_SESSION['user_id'];
+function e($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
+$q=$conn->prepare('SELECT id,contract_no,title,amount_toman,status,created_at,accepted_at FROM custom_order_contracts WHERE user_id=? ORDER BY id DESC');
+if(!$q){http_response_code(500);exit('امکان دریافت قراردادها وجود ندارد.');}
+$q->bind_param('i',$user);$q->execute();$rows=$q->get_result();
+$labels=['draft'=>'پیش‌نویس','sent'=>'در انتظار تصمیم شما','accepted'=>'تأییدشده','rejected'=>'ردشده','void'=>'باطل‌شده'];
+?><!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>قراردادهای من | آذر خمینه</title><style>*{box-sizing:border-box}body{margin:0;padding:12px;background:#dceeff;color:#263746;font:14px Tahoma;line-height:1.9}.wrap{max-width:850px;margin:16px auto}.card{background:#ffe6f0;border:1px solid #efcada;border-radius:14px;padding:16px;margin-bottom:14px}.item{background:#fff;border-radius:10px;padding:12px;margin:10px 0}h1{color:#75445b}a{display:inline-block;padding:8px 12px;border-radius:8px;background:#315879;color:white;text-decoration:none;margin:5px 0}.muted{font-size:12px;color:#647586}</style></head><body><main class="wrap"><section class="card"><h1>قراردادهای من</h1><a href="profile.php">بازگشت به پروفایل</a><?php if($rows->num_rows):while($c=$rows->fetch_assoc()):?><article class="item"><strong><?=e($c['contract_no'])?> — <?=e($c['title'])?></strong><p>مبلغ: <?=number_format((float)$c['amount_toman'])?> تومان</p><p>وضعیت: <?=e($labels[$c['status']]??$c['status'])?></p><p class="muted">تاریخ صدور: <?=e($c['created_at'])?></p><a href="contract.php?id=<?=(int)$c['id']?>">مشاهده قرارداد</a></article><?php endwhile;else:?><p>هنوز قراردادی برای شما صادر نشده است. پس از صدور قرارداد توسط مدیریت، در این صفحه نمایش داده می‌شود.</p><?php endif;?></section></main><script src="assets/js/site-locale.js?v=1"></script>
+</body></html><?php $q->close(); ?>

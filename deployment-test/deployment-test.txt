@@ -1,0 +1,2 @@
+AZAR KHAMINEH FTP REPLACEMENT TEST - VERSION 2
+If this exact second-version text appears at /deployment-test.txt, GitHub successfully replaced the earlier file on InfinityFree.

@@ -1,0 +1,38 @@
+-- مرحله مهمان‌پذیر کردن خرید و سفارش اختصاصی آذر خمینه
+-- این فایل فقط ساختار را آماده می‌کند؛ هیچ داده‌ای حذف یا بازنویسی نمی‌شود.
+-- پیش از اجرای کد مهمان‌پذیر، این مهاجرت را روی دیتابیس فعال اجرا کنید.
+-- MariaDB: از ADD COLUMN IF NOT EXISTS و CREATE INDEX IF NOT EXISTS استفاده می‌شود.
+
+-- orders.user_id از قبل در دیتابیس فعال nullable است.
+-- هش توکن دسترسی مشتری مهمان؛ مقدار خام توکن هرگز در دیتابیس ذخیره نمی‌شود.
+ALTER TABLE orders
+  ADD COLUMN IF NOT EXISTS access_token_hash CHAR(64)
+    CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_orders_access_token_hash
+  ON orders (access_token_hash);
+
+-- درخواست ساخت باید هم برای حساب کاربری و هم برای مشتری مهمان قابل ثبت باشد.
+ALTER TABLE custom_order_requests
+  MODIFY COLUMN user_id INT(11) NULL DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS access_token_hash CHAR(64)
+    CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_custom_requests_access_token_hash
+  ON custom_order_requests (access_token_hash);
+
+-- قرارداد مهمان به درخواست متصل می‌ماند و از همان کلید محرمانه درخواست استفاده می‌کند.
+ALTER TABLE custom_order_contracts
+  MODIFY COLUMN user_id INT(11) NULL DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS access_token_hash CHAR(64)
+    CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_custom_contracts_access_token_hash
+  ON custom_order_contracts (access_token_hash);
+
+-- خرید مهمان user_id ندارد؛ محدودیت عمومی کد تخفیف همچنان در کد برنامه اعمال می‌شود.
+ALTER TABLE discount_redemptions
+  MODIFY COLUMN user_id INT(11) NULL DEFAULT NULL;
+
+-- هیچ تغییری در custom_order_contract_versions لازم نیست:
+-- این جدول فقط با contract_id به قرارداد متصل است.
