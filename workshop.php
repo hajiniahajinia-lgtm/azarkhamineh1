@@ -20,7 +20,7 @@ try {
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="تصاویر و معرفی کارگاه آذر خمینه؛ آشنایی با فضای کار و فرایند ساخت محصولات چوبی و خم‌کاری با بخار.">
-<link rel="canonical" href="https://azarkhamineh.kesug.com/workshop.php">
+<link rel="canonical" href="https://azarkhamineh.ir/workshop.php">
 <title>کارگاه آذر خمینه</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#eadbc8;color:#263746;line-height:1.9}
