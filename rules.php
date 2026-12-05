@@ -7,7 +7,7 @@ function e($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="قوانین و مقررات استفاده از فروشگاه آذر خمینه، ثبت سفارش، خرید محصولات و ارتباط با کارگاه.">
-<link rel="canonical" href="https://azarkhamineh.kesug.com/rules.php">
+<link rel="canonical" href="https://azarkhamineh.ir/rules.php">
 <meta name="theme-color" content="#dceeff">
 <title>قوانین و مقررات | آذر خمینه</title>
 <style>
