@@ -6,7 +6,7 @@ function e($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="canonical" href="https://azarkhamineh.kesug.com/about.php">
+<link rel="canonical" href="https://azarkhamineh.ir/about.php">
 <meta name="theme-color" content="#dceeff">
 <meta name="description" content="درباره آذر خمینه؛ ساخت و عرضه صندلی‌های چوبی خم‌کاری‌شده با چوب راش و گردو و مدل‌های الهام‌گرفته از سبک لهستانی.">
 <title>درباره ما | آذر خمینه</title>
