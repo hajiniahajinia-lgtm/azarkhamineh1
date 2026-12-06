@@ -1,5 +1,7 @@
 <?php
-session_start();require_once __DIR__.'/db.php';require_once __DIR__.'/customer_access.php';$id=filter_input(INPUT_GET,'id',FILTER_VALIDATE_INT)?:0;if($id<1)exit('شناسه سفارش نامعتبر است.');
+session_start();
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: no-store, private');require_once __DIR__.'/db.php';require_once __DIR__.'/customer_access.php';$id=filter_input(INPUT_GET,'id',FILTER_VALIDATE_INT)?:0;if($id<1)exit('شناسه سفارش نامعتبر است.');
 $s=$conn->prepare('SELECT id,user_id,access_token_hash,total_price,status,customer_name,phone,payment_status,discount_code,discount_amount,subtotal_amount,payment_expires_at FROM orders WHERE id=?');$s->bind_param('i',$id);$s->execute();$order=$s->get_result()->fetch_assoc();
 $isAdmin=(($_SESSION['role']??'')==='admin');
 $isOwner=$order && isset($_SESSION['user_id']) && (int)$order['user_id']===(int)$_SESSION['user_id'];
