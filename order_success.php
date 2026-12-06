@@ -1,11 +1,10 @@
 <?php
-session_start();require_once __DIR__.'/db.php';$id=filter_input(INPUT_GET,'id',FILTER_VALIDATE_INT)?:0;if($id<1)exit('شناسه سفارش نامعتبر است.');
-$s=$conn->prepare('SELECT id,user_id,total_price,status,customer_name,phone,payment_status,discount_code,discount_amount,subtotal_amount,payment_expires_at FROM orders WHERE id=?');$s->bind_param('i',$id);$s->execute();$order=$s->get_result()->fetch_assoc();
+session_start();require_once __DIR__.'/db.php';require_once __DIR__.'/customer_access.php';$id=filter_input(INPUT_GET,'id',FILTER_VALIDATE_INT)?:0;if($id<1)exit('شناسه سفارش نامعتبر است.');
+$s=$conn->prepare('SELECT id,user_id,access_token_hash,total_price,status,customer_name,phone,payment_status,discount_code,discount_amount,subtotal_amount,payment_expires_at FROM orders WHERE id=?');$s->bind_param('i',$id);$s->execute();$order=$s->get_result()->fetch_assoc();
 $isAdmin=(($_SESSION['role']??'')==='admin');
 $isOwner=$order && isset($_SESSION['user_id']) && (int)$order['user_id']===(int)$_SESSION['user_id'];
-$isGuestOwner=$order && (int)($_SESSION['guest_order_id']??0)===$id
-    && isset($_SESSION['guest_order_phone_hash'])
-    && hash_equals((string)$_SESSION['guest_order_phone_hash'],hash('sha256',preg_replace('/\\s+/', '', (string)($order['phone']??''))));
+$guestToken=guestAccessTokenFromRequest();
+$isGuestOwner=$order && $order['user_id']===null && guestAccessMatches($order['access_token_hash']??'',$guestToken);
 if(!$order||(!$isAdmin&&!$isOwner&&!$isGuestOwner)){http_response_code(404);exit('سفارش پیدا نشد.');}
 $customOrderColumnCheck=$conn->query("SHOW COLUMNS FROM orders LIKE 'custom_order_request_id'");
 $hasCustomOrderColumn=$customOrderColumnCheck && $customOrderColumnCheck->num_rows>0;
@@ -75,8 +74,8 @@ tr:last-child td{border-bottom:0}
 <div class="pending">پرداخت آنلاین هنوز به درگاه ملت متصل نشده است. این سفارش در انتظار پرداخت است و پرداختی انجام نشده است. برای هماهنگی با فروشگاه تماس بگیرید.</div>
 <?php endif;?>
 <div class="actions">
-<a href="order_tracking.php?id=<?=$id?>">پیگیری وضعیت و ارسال سفارش</a>
-<a class="secondary" href="profile.php">مشاهده سفارش‌ها</a>
+<a href="order_tracking.php?id=<?=$id?><?= $isGuestOwner ? '&amp;access='.e($guestToken) : '' ?>">پیگیری وضعیت و ارسال سفارش</a>
+<?php if($isOwner||$isAdmin): ?><a class="secondary" href="profile.php">مشاهده سفارش‌ها</a><?php endif; ?>
 <a class="secondary" href="index.php">بازگشت به فروشگاه</a>
 </div>
 </section>
