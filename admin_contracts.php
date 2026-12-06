@@ -27,7 +27,7 @@ if($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['create_contract'])){
     $dup->bind_param('i',$rid); $dup->execute(); $existing=$dup->get_result()->fetch_assoc(); $dup->close();
     if($existing) throw new RuntimeException('برای این درخواست قبلاً قرارداد فعال صادر شده است.');
     $no='AKC-'.date('ymd').'-'.strtoupper(bin2hex(random_bytes(4)));
-    $user=(int)$r['user_id']; $customer=trim((string)($r['customer_name']??'')); $phone=trim((string)($r['customer_phone']??'')); $address=trim((string)($r['customer_address']??''));
+    $user=$r['user_id']===null?null:(int)$r['user_id']; $customer=trim((string)($r['customer_name']??'')); $phone=trim((string)($r['customer_phone']??'')); $address=trim((string)($r['customer_address']??''));
     if($customer===''||$phone===''||$address==='') throw new RuntimeException('مشخصات مشتری و نشانی تحویل درخواست کامل نیست.');
     $orderId=null; $reqId=(int)$r['id']; $price=(float)$amount; $actor=(int)($_SESSION['user_id']??0);
     $ins=$conn->prepare("INSERT INTO custom_order_contracts (contract_no,custom_order_request_id,order_id,user_id,access_token_hash,title,contract_body,amount_toman,customer_name,customer_phone,customer_address,status,sent_at,created_by) VALUES (?,?,NULL,?,?,?,?,?,?,?,?,'sent',NOW(),?)");
