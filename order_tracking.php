@@ -1,9 +1,9 @@
 <?php
-session_start();require_once __DIR__.'/db.php';
+session_start();require_once __DIR__.'/db.php';require_once __DIR__.'/customer_access.php';
 $id=filter_input(INPUT_GET,'id',FILTER_VALIDATE_INT)?:0;
 if($id<1){http_response_code(404);exit('سفارش پیدا نشد.');}
 $isAdmin=(($_SESSION['role']??'')==='admin');$userId=(int)($_SESSION['user_id']??0);
-$guestPhone=trim((string)($_POST['guest_phone']??''));
+$guestToken=guestAccessTokenFromRequest();$guestHash=$guestToken!==''?guestAccessTokenHash($guestToken):'';
 if($isAdmin){
  $q=$conn->prepare('SELECT id,user_id,total_price,status,payment_status,created_at,customer_name,phone,custom_order_request_id,shipping_status,shipping_method,shipping_cost,shipping_carrier,tracking_code,shipped_at,delivered_at FROM orders WHERE id=? LIMIT 1');
  $q->bind_param('i',$id);
@@ -11,12 +11,9 @@ if($isAdmin){
  $q=$conn->prepare('SELECT id,user_id,total_price,status,payment_status,created_at,customer_name,phone,custom_order_request_id,shipping_status,shipping_method,shipping_cost,shipping_carrier,tracking_code,shipped_at,delivered_at FROM orders WHERE id=? AND user_id=? LIMIT 1');
  $q->bind_param('ii',$id,$userId);
 }else{
- if($guestPhone===''){
-  ?><!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>پیگیری سفارش مهمان</title><body style="font:15px Tahoma;background:#dceeff;padding:20px"><main style="max-width:440px;margin:30px auto;background:white;padding:22px;border-radius:14px"><h2>پیگیری سفارش مهمان</h2><p>برای مشاهده وضعیت سفارش، شماره تلفنی را که هنگام ثبت سفارش وارد کرده‌اید بنویسید.</p><form method="post"><label>شماره تماس</label><input name="guest_phone" type="tel" required style="display:block;width:100%;padding:12px;box-sizing:border-box;margin:10px 0"><button style="padding:11px 18px">مشاهده سفارش</button></form></main></body></html><?php
-  exit;
- }
- $q=$conn->prepare('SELECT id,user_id,total_price,status,payment_status,created_at,customer_name,phone,custom_order_request_id,shipping_status,shipping_method,shipping_cost,shipping_carrier,tracking_code,shipped_at,delivered_at FROM orders WHERE id=? AND user_id IS NULL AND phone=? LIMIT 1');
- $q->bind_param('is',$id,$guestPhone);
+ if($guestHash===''){http_response_code(404);exit('برای مشاهده سفارش مهمان از لینک اختصاصی پیگیری استفاده کنید.');}
+ $q=$conn->prepare('SELECT id,user_id,total_price,status,payment_status,created_at,customer_name,phone,custom_order_request_id,shipping_status,shipping_method,shipping_cost,shipping_carrier,tracking_code,shipped_at,delivered_at FROM orders WHERE id=? AND user_id IS NULL AND access_token_hash=? LIMIT 1');
+ $q->bind_param('is',$id,$guestHash);
 }
 $q->execute();$order=$q->get_result()->fetch_assoc();$q->close();
 if(!$order){http_response_code(404);exit('سفارش پیدا نشد یا شماره تماس با سفارش مطابقت ندارد.');}
