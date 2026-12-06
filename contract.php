@@ -1,5 +1,7 @@
 <?php
-session_start(); require_once __DIR__.'/db.php'; require_once __DIR__.'/customer_access.php';
+session_start();
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: no-store, private'); require_once __DIR__.'/db.php'; require_once __DIR__.'/customer_access.php';
 $isAdmin=(($_SESSION['role']??'')==='admin');
 $user=(int)($_SESSION['user_id']??0);
 $accessToken=guestAccessTokenFromRequest();
