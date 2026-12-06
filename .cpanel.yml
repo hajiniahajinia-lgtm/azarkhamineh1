@@ -1,4 +1,6 @@
 ---
 deployment:
   tasks:
-    - /bin/cp deployment-test-azar1.html /home/azarkham/public_html/deployment-test-azar1.html
+    # Publish site files without deleting anything from the destination.
+    # Preserve hosting-specific DB settings and customer-uploaded/private files.
+    - /bin/tar --exclude='./.git' --exclude='./.git/*' --exclude='./.cpanel.yml' --exclude='./db.php' --exclude='./uploads' --exclude='./uploads/*' --exclude='./private_custom_order_files' --exclude='./private_custom_order_files/*' --exclude='./nabeman.ir' --exclude='./nabeman.ir/*' --exclude='./database' --exclude='./database/*' --exclude='./.github' --exclude='./.github/*' -cf - . | /bin/tar -xf - -C /home/azarkham/public_html
