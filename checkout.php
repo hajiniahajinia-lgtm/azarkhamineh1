@@ -3,6 +3,7 @@ session_start();
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/payment_maintenance.php';
 require_once __DIR__ . '/inventory_movements.php';
+require_once __DIR__ . '/customer_access.php';
 if (empty($_SESSION['checkout_csrf'])) $_SESSION['checkout_csrf'] = bin2hex(random_bytes(32));
 $checkoutCsrf = $_SESSION['checkout_csrf'];
 // خرید مهمان بدون ثبت‌نام و ورود مجاز است؛ user_id سفارش مهمان NULL خواهد بود.
@@ -47,6 +48,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'نام، تلفن و نشانی را کامل کنید.';
     } else {
         $user = !empty($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+        $guestAccessToken = $user === null ? guestAccessCreateToken() : '';
+        $guestAccessHash = $guestAccessToken !== '' ? guestAccessTokenHash($guestAccessToken) : null;
         try {
             $conn->begin_transaction();
             $lock = $conn->prepare("SELECT id,name,price,cost_price,stock,type FROM products WHERE id IN ($marks) ORDER BY id FOR UPDATE");
@@ -113,8 +116,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $first = (int)$locked[0]['id'];
             $qtyTotal = array_sum(array_column($locked, 'quantity'));
-            $o = $conn->prepare("INSERT INTO orders(user_id,product_id,quantity,total_price,customer_name,phone,address,notes,subtotal_amount,discount_amount,discount_code,payment_status,inventory_status,payment_expires_at,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,'pending','reserved',DATE_ADD(NOW(),INTERVAL 30 MINUTE),'در حال بررسی',NOW())");
-            $o->bind_param('iiidssssdds', $user, $first, $qtyTotal, $payable, $name, $phone, $address, $notes, $subtotal, $discount, $discountCode);
+            $o = $conn->prepare("INSERT INTO orders(user_id,access_token_hash,product_id,quantity,total_price,customer_name,phone,address,notes,subtotal_amount,discount_amount,discount_code,payment_status,inventory_status,payment_expires_at,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'pending','reserved',DATE_ADD(NOW(),INTERVAL 30 MINUTE),'در حال بررسی',NOW())");
+            $o->bind_param('isiidssssdds', $user, $guestAccessHash, $first, $qtyTotal, $payable, $name, $phone, $address, $notes, $subtotal, $discount, $discountCode);
             if (!$o->execute()) throw new RuntimeException('ثبت سفارش اصلی ناموفق بود.');
             $orderId = (int)$o->insert_id;
             foreach ($locked as $it) {
@@ -142,13 +145,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$redemption->execute()) throw new RuntimeException('رزرو کد تخفیف انجام نشد.');
             }
             $conn->commit();
-            // دسترسی موقت و امن به رسید سفارش مهمان در همین نشست
-            if ($user === null) {
-                $_SESSION['guest_order_id'] = $orderId;
-                $_SESSION['guest_order_phone_hash'] = hash('sha256', preg_replace('/\\s+/', '', $phone));
-            }
             unset($_SESSION['cart'], $_SESSION['checkout_customer']);
-            header('Location: order_success.php?id=' . $orderId); exit;
+            $successUrl = 'order_success.php?id=' . $orderId;
+            if ($user === null) $successUrl .= '&access=' . rawurlencode($guestAccessToken);
+            header('Location: ' . $successUrl); exit;
         } catch (Throwable $e) {
             $conn->rollback();
             $error = $e instanceof RuntimeException ? $e->getMessage() : 'ثبت سفارش انجام نشد؛ لطفاً دوباره تلاش کنید.';
