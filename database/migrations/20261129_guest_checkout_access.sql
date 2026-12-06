@@ -3,6 +3,19 @@
 -- پیش از اجرای کد مهمان‌پذیر، این مهاجرت را روی دیتابیس فعال اجرا کنید.
 -- MariaDB: از ADD COLUMN IF NOT EXISTS و CREATE INDEX IF NOT EXISTS استفاده می‌شود.
 
+-- تطبیق با dump کامل 2026-12-06:
+-- ورود/ثبت‌نام سایت از جدول users انجام می‌شود، اما FK فعلی orders.user_id به users_old اشاره می‌کند.
+-- در dump ارسالی، orders و users_old فاقد ردیف هستند؛ پیش از اجرا، preflight زیر را اجرا کنید
+-- و فقط در صورت صفر بودن orphaned_order_user_ids ادامه دهید:
+-- database/migrations/20261206_guest_checkout_preflight.sql
+-- ابتدا FK صحیح به users افزوده می‌شود؛ سپس FK قدیمی حذف می‌شود تا در صورت ناسازگاری، FK فعلی حفظ شود.
+ALTER TABLE orders
+  ADD CONSTRAINT fk_orders_user
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL;
+
+ALTER TABLE orders
+  DROP FOREIGN KEY orders_ibfk_1;
+
 -- orders.user_id از قبل در دیتابیس فعال nullable است.
 -- هش توکن دسترسی مشتری مهمان؛ مقدار خام توکن هرگز در دیتابیس ذخیره نمی‌شود.
 ALTER TABLE orders
