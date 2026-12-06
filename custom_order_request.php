@@ -7,6 +7,7 @@ require_once __DIR__ . '/customer_access.php';
 $userId = !empty($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
 $accessToken = guestAccessTokenFromRequest();
 $accessHash = $accessToken !== '' ? guestAccessTokenHash($accessToken) : '';
+$useGuestToken = $accessHash !== '';
 if (empty($_SESSION['custom_request_csrf'])) $_SESSION['custom_request_csrf'] = bin2hex(random_bytes(32));
 $csrf = $_SESSION['custom_request_csrf'];
 $message = '';
@@ -136,7 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['quote_decision'])) {
             $message = 'اطلاعات تصمیم‌گیری معتبر نیست.';
         } else {
             $newStatus = $decision === 'accepted' ? 'accepted' : 'rejected';
-            if ($userId !== null) {
+            if ($userId !== null && !$useGuestToken) {
                 $stmt = $conn->prepare("UPDATE custom_order_requests SET customer_decision=?,customer_decision_at=NOW(),status=? WHERE id=? AND user_id=? AND status='quoted' AND (quote_expires_at IS NULL OR quote_expires_at>NOW())");
             } else {
                 $stmt = $conn->prepare("UPDATE custom_order_requests SET customer_decision=?,customer_decision_at=NOW(),status=? WHERE id=? AND user_id IS NULL AND access_token_hash=? AND status='quoted' AND (quote_expires_at IS NULL OR quote_expires_at>NOW())");
@@ -144,7 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['quote_decision'])) {
             if (!$stmt) {
                 $message = 'ثبت تصمیم در حال حاضر امکان‌پذیر نیست.';
             } else {
-                if ($userId !== null) $stmt->bind_param('ssii', $decision, $newStatus, $requestId, $userId);
+                if ($userId !== null && !$useGuestToken) $stmt->bind_param('ssii', $decision, $newStatus, $requestId, $userId);
                 else $stmt->bind_param('ssis', $decision, $newStatus, $requestId, $accessHash);
                 if ($stmt->execute() && $stmt->affected_rows === 1) {
                     $message = $decision === 'accepted'
@@ -159,11 +160,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['quote_decision'])) {
     }
 }
 
-if ($userId !== null) $list = $conn->prepare('SELECT * FROM custom_order_requests WHERE user_id=? ORDER BY id DESC');
+if ($userId !== null && !$useGuestToken) $list = $conn->prepare('SELECT * FROM custom_order_requests WHERE user_id=? ORDER BY id DESC');
 elseif ($accessHash !== '') $list = $conn->prepare('SELECT * FROM custom_order_requests WHERE user_id IS NULL AND access_token_hash=? ORDER BY id DESC');
 else $list = false;
 $requests = false;
-if ($list) { if ($userId !== null) $list->bind_param('i', $userId); else $list->bind_param('s', $accessHash); if ($list->execute()) $requests = $list->get_result(); }
+if ($list) { if ($userId !== null && !$useGuestToken) $list->bind_param('i', $userId); else $list->bind_param('s', $accessHash); if ($list->execute()) $requests = $list->get_result(); }
 ?>
 <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>درخواست ساخت اختصاصی | آذر خمینه</title>
 <style>
