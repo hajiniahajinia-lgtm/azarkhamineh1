@@ -1,8 +1,10 @@
 <?php
 session_start();
 require_once __DIR__ . '/db.php';
-if (empty($_SESSION['user_id'])) { header('Location: login.php'); exit; }
-$userId = (int)$_SESSION['user_id'];
+require_once __DIR__ . '/customer_access.php';
+$userId = !empty($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+$accessToken = guestAccessTokenFromRequest();
+$accessHash = $accessToken !== '' ? guestAccessTokenHash($accessToken) : '';
 if (empty($_SESSION['custom_request_csrf'])) $_SESSION['custom_request_csrf'] = bin2hex(random_bytes(32));
 $csrf = $_SESSION['custom_request_csrf'];
 $message = '';
@@ -72,14 +74,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_request'])) {
             $message = $uploadError !== '' ? $uploadError : 'لطفاً نوع محصول، تعداد و ابعاد را به‌درستی وارد کنید.';
         } else {
             $requestNo = 'AK-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(4)));
-            $stmt = $conn->prepare("INSERT INTO custom_order_requests (request_no,user_id,product_type,width_cm,height_cm,depth_cm,wood_type,finish_color,upholstery,quantity,customer_notes,customer_name,customer_phone,customer_address,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'submitted')");
+            $newGuestToken = $userId === null ? guestAccessCreateToken() : '';
+            $newGuestHash = $newGuestToken !== '' ? guestAccessTokenHash($newGuestToken) : null;
+            $stmt = $conn->prepare("INSERT INTO custom_order_requests (request_no,user_id,access_token_hash,product_type,width_cm,height_cm,depth_cm,wood_type,finish_color,upholstery,quantity,customer_notes,customer_name,customer_phone,customer_address,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'submitted')");
             if (!$stmt) {
                 $message = 'زیرساخت درخواست هنوز آماده نیست یا پایگاه داده در دسترس نیست.';
             } else {
                 $w = $width === '' ? null : (float)$width;
                 $h = $height === '' ? null : (float)$height;
                 $d = $depth === '' ? null : (float)$depth;
-                $stmt->bind_param('sisdddsssissss', $requestNo, $userId, $type, $w, $h, $d, $wood, $finish, $upholstery, $quantity, $notes, $customerName, $customerPhone, $customerAddress);
+                $stmt->bind_param('sissdddsssissss', $requestNo, $userId, $newGuestHash, $type, $w, $h, $d, $wood, $finish, $upholstery, $quantity, $notes, $customerName, $customerPhone, $customerAddress);
                 $movedFiles = [];
                 if ($stmt->execute()) {
                     $requestId = (int)$stmt->insert_id;
@@ -100,7 +104,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_request'])) {
                         if (!$fileStmt->execute()) { $ok = false; break; }
                     }
                     if (isset($fileStmt) && $fileStmt) $fileStmt->close();
-                    if ($ok) $message = 'درخواست شما با شماره ' . $requestNo . ' ثبت شد. پس از بررسی، پیش‌فاکتور در همین بخش نمایش داده می‌شود.';
+                    if ($ok) {
+                        if ($newGuestToken !== '') {
+                            $accessToken = $newGuestToken;
+                            $accessHash = $newGuestHash;
+                            $message = 'درخواست شما با شماره ' . $requestNo . ' ثبت شد. لینک اختصاصی پیگیری و مشاهده پیش‌فاکتور را نگه دارید: ' . guestAccessLink('custom_order_request.php', $requestId, $newGuestToken);
+                        } else $message = 'درخواست شما با شماره ' . $requestNo . ' ثبت شد. پس از بررسی، پیش‌فاکتور در همین بخش نمایش داده می‌شود.';
+                    }
                     else {
                         foreach ($movedFiles as $path) if (is_file($path)) @unlink($path);
                         $conn->query('DELETE FROM custom_order_requests WHERE id=' . $requestId);
@@ -123,14 +133,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['quote_decision'])) {
             $message = 'اطلاعات تصمیم‌گیری معتبر نیست.';
         } else {
             $newStatus = $decision === 'accepted' ? 'accepted' : 'rejected';
-            $stmt = $conn->prepare("UPDATE custom_order_requests
-                SET customer_decision=?, customer_decision_at=NOW(), status=?
-                WHERE id=? AND user_id=? AND status='quoted'
-                  AND (quote_expires_at IS NULL OR quote_expires_at > NOW())");
+            if ($userId !== null) {
+                $stmt = $conn->prepare("UPDATE custom_order_requests SET customer_decision=?,customer_decision_at=NOW(),status=? WHERE id=? AND user_id=? AND status='quoted' AND (quote_expires_at IS NULL OR quote_expires_at>NOW())");
+            } else {
+                $stmt = $conn->prepare("UPDATE custom_order_requests SET customer_decision=?,customer_decision_at=NOW(),status=? WHERE id=? AND user_id IS NULL AND access_token_hash=? AND status='quoted' AND (quote_expires_at IS NULL OR quote_expires_at>NOW())");
+            }
             if (!$stmt) {
                 $message = 'ثبت تصمیم در حال حاضر امکان‌پذیر نیست.';
             } else {
-                $stmt->bind_param('ssii', $decision, $newStatus, $requestId, $userId);
+                if ($userId !== null) $stmt->bind_param('ssii', $decision, $newStatus, $requestId, $userId);
+                else $stmt->bind_param('ssis', $decision, $newStatus, $requestId, $accessHash);
                 if ($stmt->execute() && $stmt->affected_rows === 1) {
                     $message = $decision === 'accepted'
                         ? 'پیش‌فاکتور را پذیرفتید. برای نهایی‌سازی سفارش، جزئیات اجرایی در مرحله بعد بررسی می‌شود.'
@@ -144,9 +156,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['quote_decision'])) {
     }
 }
 
-$list = $conn->prepare('SELECT * FROM custom_order_requests WHERE user_id=? ORDER BY id DESC');
+if ($userId !== null) $list = $conn->prepare('SELECT * FROM custom_order_requests WHERE user_id=? ORDER BY id DESC');
+elseif ($accessHash !== '') $list = $conn->prepare('SELECT * FROM custom_order_requests WHERE user_id IS NULL AND access_token_hash=? ORDER BY id DESC');
+else $list = false;
 $requests = false;
-if ($list) { $list->bind_param('i', $userId); if ($list->execute()) $requests = $list->get_result(); }
+if ($list) { if ($userId !== null) $list->bind_param('i', $userId); else $list->bind_param('s', $accessHash); if ($list->execute()) $requests = $list->get_result(); }
 ?>
 <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>درخواست ساخت اختصاصی | آذر خمینه</title>
 <style>
@@ -176,11 +190,11 @@ if ($list) { $list->bind_param('i', $userId); if ($list->execute()) $requests = 
 <section class="card"><h2>درخواست‌های قبلی و پیش‌فاکتورها</h2>
 <?php if($requests && $requests->num_rows): while($r=$requests->fetch_assoc()): ?>
 <div class="request"><strong><?=e($r['request_no'])?> — <?=e($r['product_type'])?></strong><p class="muted">تعداد: <?= (int)$r['quantity'] ?> | وضعیت: <?=e(customStatusFa($r['status']))?> | ثبت: <?=e($r['created_at'])?></p>
-<?php $fileList = $conn->prepare('SELECT id,original_name,file_size FROM custom_order_request_files WHERE request_id=? ORDER BY id'); if($fileList): $rid=(int)$r['id']; $fileList->bind_param('i',$rid); $fileList->execute(); $attached=$fileList->get_result(); if($attached->num_rows): ?><p><strong>فایل‌های پیوست:</strong></p><ul><?php while($af=$attached->fetch_assoc()): ?><li><a href="custom_order_file.php?id=<?=(int)$af['id']?>"><?=e($af['original_name'])?></a> (<?=number_format(((int)$af['file_size'])/1024,1)?> KB)</li><?php endwhile; ?></ul><?php endif; $fileList->close(); endif; ?><?php if(!empty($r['converted_order_id'])): ?><p><strong>شماره سفارش قطعی: #<?=(int)$r['converted_order_id']?></strong> — <a href="order_tracking.php?id=<?=(int)$r['converted_order_id']?>">پیگیری سفارش</a></p><?php endif; ?>
+<?php $fileList = $conn->prepare('SELECT id,original_name,file_size FROM custom_order_request_files WHERE request_id=? ORDER BY id'); if($fileList): $rid=(int)$r['id']; $fileList->bind_param('i',$rid); $fileList->execute(); $attached=$fileList->get_result(); if($attached->num_rows): ?><p><strong>فایل‌های پیوست:</strong></p><ul><?php while($af=$attached->fetch_assoc()): ?><li><a href="custom_order_file.php?id=<?=(int)$af['id']?><?= $accessToken!=='' ? '&amp;access='.e($accessToken) : '' ?>"><?=e($af['original_name'])?></a> (<?=number_format(((int)$af['file_size'])/1024,1)?> KB)</li><?php endwhile; ?></ul><?php endif; $fileList->close(); endif; ?><?php if(!empty($r['converted_order_id'])): ?><p><strong>شماره سفارش قطعی: #<?=(int)$r['converted_order_id']?></strong> — <a href="order_tracking.php?id=<?=(int)$r['converted_order_id']?>">پیگیری سفارش</a></p><?php endif; ?>
 <?php if($r['quoted_price']!==null): ?><p><strong>مبلغ پیش‌فاکتور: <?=number_format((float)$r['quoted_price'])?> ریال</strong></p><p>زمان تقریبی ساخت: <?= $r['estimated_days']!==null ? (int)$r['estimated_days'].' روز' : 'اعلام نشده' ?></p><p><?=nl2br(e($r['quote_terms'] ?? ''))?></p><?php if($r['quote_expires_at']): ?><p class="muted">اعتبار تا: <?=e($r['quote_expires_at'])?></p><?php endif; ?>
 <?php if($r['status']==='quoted' && (!$r['quote_expires_at'] || strtotime($r['quote_expires_at']) > time())): ?>
-<form method="post" style="display:flex;gap:8px;flex-wrap:wrap"><input type="hidden" name="csrf_token" value="<?=e($csrf)?>"><input type="hidden" name="request_id" value="<?=(int)$r['id']?>"><button type="submit" name="quote_decision" value="accepted">پذیرش پیش‌فاکتور</button><button type="submit" name="quote_decision" value="rejected" style="background:#8a4055">رد پیش‌فاکتور</button></form>
+<form method="post" style="display:flex;gap:8px;flex-wrap:wrap"><input type="hidden" name="csrf_token" value="<?=e($csrf)?>"><input type="hidden" name="request_id" value="<?=(int)$r['id']?>"><input type="hidden" name="access" value="<?=e($accessToken)?>"><button type="submit" name="quote_decision" value="accepted">پذیرش پیش‌فاکتور</button><button type="submit" name="quote_decision" value="rejected" style="background:#8a4055">رد پیش‌فاکتور</button></form>
 <?php elseif($r['status']==='quoted' && $r['quote_expires_at'] && strtotime($r['quote_expires_at']) <= time()): ?><p class="muted">مهلت این پیش‌فاکتور به پایان رسیده است.</p><?php endif; ?><?php endif; ?>
 </div><?php endwhile; else: ?><p>هنوز درخواستی ثبت نکرده‌اید.</p><?php endif; ?>
-</section><p><a class="btn" href="profile.php">بازگشت به پروفایل</a> <a class="btn" href="index.php">فروشگاه</a></p></main><script src="assets/js/site-locale.js?v=1"></script>
+</section><p><?php if($userId!==null): ?><a class="btn" href="profile.php">بازگشت به پروفایل</a><?php else: ?><a class="btn" href="index.php">بازگشت به فروشگاه</a><?php endif; ?> <a class="btn" href="index.php">فروشگاه</a></p></main><script src="assets/js/site-locale.js?v=1"></script>
 </body></html>
