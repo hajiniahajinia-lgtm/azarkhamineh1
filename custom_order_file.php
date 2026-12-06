@@ -1,5 +1,7 @@
 <?php
 session_start();
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: no-store, private');
 require_once __DIR__ . '/db.php';
 
 require_once __DIR__ . '/customer_access.php';
