@@ -2,14 +2,15 @@
 session_start();
 require_once __DIR__ . '/db.php';
 
+require_once __DIR__ . '/customer_access.php';
 $userId = (int)($_SESSION['user_id'] ?? 0);
 $isAdmin = (($_SESSION['role'] ?? '') === 'admin');
-if ($userId < 1 && !$isAdmin) { header('Location: login.php'); exit; }
+$accessToken = guestAccessTokenFromRequest();
 
 $fileId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 if (!$fileId || $fileId < 1) { http_response_code(400); exit('شناسه فایل نامعتبر است.'); }
 
-$sql = 'SELECT f.stored_name,f.original_name,f.mime_type,f.file_size,r.user_id
+$sql = 'SELECT f.stored_name,f.original_name,f.mime_type,f.file_size,r.user_id,r.access_token_hash
         FROM custom_order_request_files f
         INNER JOIN custom_order_requests r ON r.id=f.request_id
         WHERE f.id=? LIMIT 1';
@@ -19,9 +20,12 @@ $stmt->bind_param('i', $fileId);
 $stmt->execute();
 $file = $stmt->get_result()->fetch_assoc();
 $stmt->close();
-if (!$file || (!$isAdmin && (int)$file['user_id'] !== $userId)) {
+$authorized = $file && ($isAdmin
+    || ($userId > 0 && (int)$file['user_id'] === $userId)
+    || ($userId < 1 && $file['user_id'] === null && guestAccessMatches($file['access_token_hash'] ?? '', $accessToken)));
+if (!$authorized) {
     http_response_code(404);
-    exit('فایل پیدا نشد.');
+    exit('فایل پیدا نشد یا لینک دسترسی معتبر نیست.');
 }
 $stored = (string)$file['stored_name'];
 if (!preg_match('/^[a-f0-9]{48}\.(jpg|png|webp|pdf)$/', $stored)) {
