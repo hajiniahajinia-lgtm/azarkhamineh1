@@ -53,7 +53,7 @@ tr:last-child td{border-bottom:0}
 <section class="card">
 <header class="success-head">
 <h1>سفارش شما ثبت شد</h1>
-<p>اطلاعات سفارش در حساب کاربری شما ذخیره شده است.</p>
+<?php if($isGuestOwner):?><p>سفارش شما ثبت شد. لینک اختصاصی پیگیری را برای مشاهده وضعیت سفارش نگه دارید.</p><?php else:?><p>اطلاعات سفارش در حساب کاربری شما ذخیره شده است.</p><?php endif;?>
 <span class="order-number">شماره سفارش: #<?=$id?></span>
 </header>
 <div class="details">
