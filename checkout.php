@@ -82,8 +82,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $usage->bind_param('i', $discountId); $usage->execute();
                 $usedCount = (int)$usage->get_result()->fetch_assoc()['cnt'];
                 if ($discountRow['usage_limit'] !== null && $usedCount >= (int)$discountRow['usage_limit']) throw new RuntimeException('ظرفیت استفاده از این کد تخفیف تکمیل شده است.');
-                $perUser = $conn->prepare("SELECT COUNT(*) AS cnt FROM discount_redemptions WHERE discount_code_id=? AND user_id=? AND (status='consumed' OR (status='reserved' AND (expires_at IS NULL OR expires_at>NOW())))");
-                $perUser->bind_param('ii', $discountId, $user); $perUser->execute();
+                if ($user !== null) {
+                    $perUser = $conn->prepare("SELECT COUNT(*) AS cnt FROM discount_redemptions WHERE discount_code_id=? AND user_id=? AND (status='consumed' OR (status='reserved' AND (expires_at IS NULL OR expires_at>NOW())))");
+                    $perUser->bind_param('ii', $discountId, $user);
+                } else {
+                    $guestPhoneHash = hash('sha256', preg_replace('/\\s+/', '', $phone));
+                    $perUser = $conn->prepare("SELECT COUNT(*) AS cnt FROM discount_redemptions WHERE discount_code_id=? AND guest_phone_hash=? AND (status='consumed' OR (status='reserved' AND (expires_at IS NULL OR expires_at>NOW())))");
+                    $perUser->bind_param('is', $discountId, $guestPhoneHash);
+                }
+                $perUser->execute();
                 $userUsed = (int)$perUser->get_result()->fetch_assoc()['cnt'];
                 if ($discountRow['per_user_limit'] !== null && $userUsed >= (int)$discountRow['per_user_limit']) throw new RuntimeException('سقف استفاده شما از این کد تخفیف تکمیل شده است.');
                 if ($discountRow['discount_type'] === 'percent') {
@@ -129,8 +136,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$line->execute()) throw new RuntimeException('ثبت اقلام سفارش ناموفق بود.');
             }
             if ($discountId > 0) {
-                $redemption = $conn->prepare("INSERT INTO discount_redemptions(discount_code_id,order_id,user_id,discount_amount,status,expires_at) VALUES(?,?,?,?,'reserved',DATE_ADD(NOW(),INTERVAL 30 MINUTE))");
-                $redemption->bind_param('iiid', $discountId, $orderId, $user, $discount);
+                $guestPhoneHash = $user === null ? hash('sha256', preg_replace('/\\s+/', '', $phone)) : null;
+                $redemption = $conn->prepare("INSERT INTO discount_redemptions(discount_code_id,order_id,user_id,guest_phone_hash,discount_amount,status,expires_at) VALUES(?,?,?,?,?,'reserved',DATE_ADD(NOW(),INTERVAL 30 MINUTE))");
+                $redemption->bind_param('iiisd', $discountId, $orderId, $user, $guestPhoneHash, $discount);
                 if (!$redemption->execute()) throw new RuntimeException('رزرو کد تخفیف انجام نشد.');
             }
             $conn->commit();
