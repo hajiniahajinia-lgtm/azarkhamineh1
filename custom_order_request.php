@@ -108,7 +108,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_request'])) {
                         if ($newGuestToken !== '') {
                             $accessToken = $newGuestToken;
                             $accessHash = $newGuestHash;
-                            $message = 'درخواست شما با شماره ' . $requestNo . ' ثبت شد. لینک اختصاصی پیگیری و مشاهده پیش‌فاکتور را نگه دارید: ' . guestAccessLink('custom_order_request.php', $requestId, $newGuestToken);
+                            $guestRequestLink = guestAccessLink('custom_order_request.php', $requestId, $newGuestToken);
+                            $message = 'درخواست شما با شماره ' . $requestNo . ' ثبت شد. لینک اختصاصی پیگیری و مشاهده پیش‌فاکتور را نگه دارید.';
                         } else $message = 'درخواست شما با شماره ' . $requestNo . ' ثبت شد. پس از بررسی، پیش‌فاکتور در همین بخش نمایش داده می‌شود.';
                     }
                     else {
@@ -167,7 +168,7 @@ if ($list) { if ($userId !== null) $list->bind_param('i', $userId); else $list->
 *{box-sizing:border-box}body{margin:0;padding:16px;background:#dceeff;color:#263746;font:15px Tahoma,Arial;line-height:1.9}.wrap{max-width:850px;margin:18px auto}.card{background:#ffe6f0;border:1px solid #efcada;border-radius:15px;padding:18px;margin-bottom:16px}h1,h2{color:#75445b;margin-top:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{display:block;font-size:13px;margin-bottom:4px}input,textarea{width:100%;padding:11px;border:1px solid #c8d5df;border-radius:8px;font:inherit;background:white}textarea{min-height:100px}button,a.btn{display:inline-block;background:#315879;color:white;border:0;border-radius:8px;padding:10px 16px;text-decoration:none;font:inherit;cursor:pointer;margin-top:12px}.notice{background:#fff;padding:10px;border-radius:8px;margin-bottom:12px}.request{background:#fff;border-radius:10px;padding:12px;margin:10px 0}.muted{color:#647586;font-size:13px}@media(max-width:600px){.grid{grid-template-columns:1fr}body{padding:9px}.card{padding:13px}}
 </style></head><body><main class="wrap">
 <section class="card"><h1>درخواست ساخت اختصاصی</h1><p>مشخصات دلخواه محصول را ثبت کنید. پس از بررسی، قیمت و زمان تقریبی ساخت به‌صورت پیش‌فاکتور اعلام می‌شود. ثبت درخواست به‌معنای سفارش قطعی یا پرداخت نیست.</p>
-<?php if($message!==''): ?><div class="notice"><?=e($message)?></div><?php endif; ?>
+<?php if($message!==''): ?><div class="notice"><?=e($message)?><?php if(!empty($guestRequestLink)): ?><p><a href="<?=e($guestRequestLink)?>">باز کردن صفحه اختصاصی درخواست</a></p><?php endif; ?></div><?php endif; ?>
 <form method="post" enctype="multipart/form-data">
 <input type="hidden" name="csrf_token" value="<?=e($csrf)?>">
 <div class="grid">
