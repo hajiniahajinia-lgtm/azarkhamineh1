@@ -24,7 +24,7 @@ $file = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 $authorized = $file && ($isAdmin
     || ($userId > 0 && (int)$file['user_id'] === $userId)
-    || ($userId < 1 && $file['user_id'] === null && guestAccessMatches($file['access_token_hash'] ?? '', $accessToken)));
+    || ($file['user_id'] === null && guestAccessMatches($file['access_token_hash'] ?? '', $accessToken)));
 if (!$authorized) {
     http_response_code(404);
     exit('فایل پیدا نشد یا لینک دسترسی معتبر نیست.');
