@@ -40,7 +40,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['convert_order'])) {
                     || trim((string)($request['customer_address'] ?? '')) === '') {
                     throw new RuntimeException('اطلاعات مبلغ یا مشخصات تحویل کامل نیست.');
                 }
-                $userId = (int)$request['user_id'];
+                $userId = $request['user_id'] === null ? null : (int)$request['user_id'];
+                $accessHash = $request['user_id'] === null ? (string)($request['access_token_hash'] ?? '') : null;
+                if ($userId === null && !preg_match('/^[a-f0-9]{64}$/', $accessHash)) throw new RuntimeException('لینک دسترسی امن مشتری موجود نیست.');
                 $qty = (int)$request['quantity'];
                 $total = (float)$request['quoted_price'];
                 $unit = $total / $qty;
@@ -54,10 +56,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['convert_order'])) {
                     . 'توضیحات: ' . ($request['customer_notes'] ?? '') . "\n"
                     . 'شرایط پیش‌فاکتور: ' . ($request['quote_terms'] ?? '');
                 $order = $conn->prepare("INSERT INTO orders
-                    (user_id,product_id,quantity,total_price,customer_name,phone,address,notes,subtotal_amount,discount_amount,discount_code,payment_status,inventory_status,payment_expires_at,status,custom_order_request_id,created_at)
-                    VALUES (?,NULL,?,?,?,?,?,?,?,0,NULL,'pending','not_required',NULL,'در حال بررسی',?,NOW())");
+                    (user_id,access_token_hash,product_id,quantity,total_price,customer_name,phone,address,notes,subtotal_amount,discount_amount,discount_code,payment_status,inventory_status,payment_expires_at,status,custom_order_request_id,created_at)
+                    VALUES (?,?,NULL,?,?,?,?,?,?,?,0,NULL,'pending','not_required',NULL,'در حال بررسی',?,NOW())");
                 if (!$order) throw new RuntimeException('ساخت سفارش ممکن نیست؛ مهاجرت تکمیلی را اجرا کنید.');
-                $order->bind_param('iidssssdi', $userId, $qty, $total, $customerName, $phone, $address, $notes, $total, $id);
+                $order->bind_param('isidssssdi', $userId, $accessHash, $qty, $total, $customerName, $phone, $address, $notes, $total, $id);
                 if (!$order->execute()) throw new RuntimeException('ثبت سفارش ناموفق بود: ' . $order->error);
                 $orderId = (int)$order->insert_id;
                 $order->close();
