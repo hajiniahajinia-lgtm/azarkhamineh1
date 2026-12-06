@@ -33,7 +33,12 @@ CREATE INDEX IF NOT EXISTS idx_custom_contracts_access_token_hash
 
 -- خرید مهمان user_id ندارد؛ محدودیت عمومی کد تخفیف همچنان در کد برنامه اعمال می‌شود.
 ALTER TABLE discount_redemptions
-  MODIFY COLUMN user_id INT(11) NULL DEFAULT NULL;
+  MODIFY COLUMN user_id INT(11) NULL DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS guest_phone_hash CHAR(64)
+    CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_discount_guest_phone
+  ON discount_redemptions (discount_code_id, guest_phone_hash);
 
 -- هیچ تغییری در custom_order_contract_versions لازم نیست:
 -- این جدول فقط با contract_id به قرارداد متصل است.
