@@ -24,6 +24,7 @@ CREATE INDEX IF NOT EXISTS idx_custom_requests_access_token_hash
 -- قرارداد مهمان به درخواست متصل می‌ماند و از همان کلید محرمانه درخواست استفاده می‌کند.
 ALTER TABLE custom_order_contracts
   MODIFY COLUMN user_id INT(11) NULL DEFAULT NULL,
+  MODIFY COLUMN custom_order_request_id BIGINT(20) UNSIGNED NULL DEFAULT NULL,
   ADD COLUMN IF NOT EXISTS access_token_hash CHAR(64)
     CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL;
 
