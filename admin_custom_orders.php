@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['convert_order'])) {
                     || trim((string)($request['customer_address'] ?? '')) === '') {
                     throw new RuntimeException('اطلاعات مبلغ یا مشخصات تحویل کامل نیست.');
                 }
-                $userId = (int)$request['user_id'];
+                $userId = $request['user_id'] === null ? null : (int)$request['user_id'];
                 $qty = (int)$request['quantity'];
                 $total = (float)$request['quoted_price'];
                 $unit = $total / $qty;
