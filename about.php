@@ -9,7 +9,7 @@ function e($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'
 <link rel="canonical" href="https://azarkhamineh.ir/about.php">
 <meta name="theme-color" content="#dceeff">
 <meta name="description" content="درباره آذر خمینه؛ ساخت و عرضه صندلی‌های چوبی خم‌کاری‌شده با چوب راش و گردو و مدل‌های الهام‌گرفته از سبک لهستانی.">
-<title>درباره ما | آذر خمینه</title>
+<title>داستان کارگاه و معرفی آذر خمینه | درباره ما</title>
 <style>
 :root{--blue:#dceeff;--deep:#24577d;--pink:#ffe6f0;--ink:#263746;--line:#d9e2eb}
 *{box-sizing:border-box}body{margin:0;background:var(--blue);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.9}
