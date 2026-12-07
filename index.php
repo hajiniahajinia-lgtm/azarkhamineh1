@@ -42,7 +42,28 @@ function e($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'
 <meta property="og:title" content="آذر خمینه | ساخت صندلی چوبی خم‌کاری‌شده با بخار">
 <meta property="og:description" content="ساخت صندلی چوبی خم‌کاری‌شده با چوب راش و گردو، سفارش اختصاصی و مشاهده نمونه‌کارهای آذر خمینه.">
 <meta property="og:url" content="https://azarkhamineh.ir/">
-<title>آذر خمینه | ساخت صندلی چوبی خم‌کاری‌شده با بخار</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://azarkhamineh.ir/#website",
+      "url": "https://azarkhamineh.ir/",
+      "name": "آذر خمینه",
+      "inLanguage": "fa-IR"
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://azarkhamineh.ir/#organization",
+      "name": "آذر خمینه",
+      "url": "https://azarkhamineh.ir/",
+      "description": "ساخت و عرضه صندلی‌های چوبی خم‌کاری‌شده با چوب راش و گردو و پذیرش سفارش ساخت اختصاصی."
+    }
+  ]
+}
+</script>
+<title>آذر خمینه | وب‌سایت رسمی تولید صندلی چوبی خم‌کاری‌شده</title>
 <style>
 :root{--blue:#dceeff;--blue-deep:#24577d;--pink:#ffe6f0;--pink-deep:#a64d73;--ink:#263746;--muted:#647586;--white:#fff;--line:#d9e2eb;--shadow:0 8px 24px rgba(36,65,90,.10)}
 *{box-sizing:border-box}
