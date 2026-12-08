@@ -35,35 +35,14 @@ function e($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'
 <meta name="theme-color" content="#dceeff">
 <meta name="description" content="آذر خمینه؛ ساخت و عرضه صندلی چوبی خم‌کاری‌شده با چوب راش و گردو، محصولات الهام‌گرفته از سبک لهستانی، سفارش ساخت اختصاصی و مشاهده نمونه‌کارها.">
 <meta name="robots" content="index,follow">
-<link rel="canonical" href="https://azarkhamineh.ir/">
+<link rel="canonical" href="https://azarkhamineh.kesug.com/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fa_IR">
 <meta property="og:site_name" content="آذر خمینه">
 <meta property="og:title" content="آذر خمینه | ساخت صندلی چوبی خم‌کاری‌شده با بخار">
 <meta property="og:description" content="ساخت صندلی چوبی خم‌کاری‌شده با چوب راش و گردو، سفارش اختصاصی و مشاهده نمونه‌کارهای آذر خمینه.">
-<meta property="og:url" content="https://azarkhamineh.ir/">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebSite",
-      "@id": "https://azarkhamineh.ir/#website",
-      "url": "https://azarkhamineh.ir/",
-      "name": "آذر خمینه",
-      "inLanguage": "fa-IR"
-    },
-    {
-      "@type": "Organization",
-      "@id": "https://azarkhamineh.ir/#organization",
-      "name": "آذر خمینه",
-      "url": "https://azarkhamineh.ir/",
-      "description": "ساخت و عرضه صندلی‌های چوبی خم‌کاری‌شده با چوب راش و گردو و پذیرش سفارش ساخت اختصاصی."
-    }
-  ]
-}
-</script>
-<title>آذر خمینه | وب‌سایت رسمی تولید صندلی چوبی خم‌کاری‌شده</title>
+<meta property="og:url" content="https://azarkhamineh.kesug.com/">
+<title>آذر خمینه | ساخت صندلی چوبی خم‌کاری‌شده با بخار</title>
 <style>
 :root{--blue:#dceeff;--blue-deep:#24577d;--pink:#ffe6f0;--pink-deep:#a64d73;--ink:#263746;--muted:#647586;--white:#fff;--line:#d9e2eb;--shadow:0 8px 24px rgba(36,65,90,.10)}
 *{box-sizing:border-box}
@@ -378,16 +357,6 @@ select:focus-visible,
       <p>در روش خم‌کاری با بخار، چوب پس از آماده‌سازی و بخاردهی به‌آرامی در قالب شکل می‌گیرد تا انحنای موردنظر در خود قطعه چوب ایجاد شود. این روش با ساخت ظاهریِ قطعات منحنی از طریق برش و چسباندن چند تکه چوب یکسان نیست.</p>
       <p>هنگام بررسی یک صندلی خمیده، به روش شکل‌دادن چوب، پیوستگی قطعه‌های خم‌شده، کیفیت اتصالات، جنس چوب و پرداخت نهایی توجه کنید. آذر خمینه بر صندلی‌های خم‌کاری‌شده با چوب راش و گردو و مدل‌های الهام‌گرفته از سبک لهستانی تمرکز دارد.</p>
       <p>اگر مدل، ابعاد یا نوع چوب موردنظر شما در محصولات آماده وجود ندارد، می‌توانید از بخش <a href="custom_order_request.php">سفارش ساخت اختصاصی</a> درخواست خود را ثبت کنید.</p>
-    </div>
-  </section>
-
-  <section id="about-us" class="section">
-    <h2 class="section-title">درباره آذر خمینه</h2>
-    <div class="info-card">
-      <p>آذر خمینه بر ساخت و عرضه محصولات چوبی با تمرکز بر صندلی‌های خم‌کاری‌شده فعالیت می‌کند. در طراحی محصولات، فرم‌های الهام‌گرفته از صندلی لهستانی و زیبایی طبیعی چوب راش و گردو جایگاه ویژه‌ای دارند.</p>
-      <p>در این صفحه می‌توانید دسته‌بندی محصولات، نمونه‌کارها و توضیحاتی درباره هنر خم‌کاری چوب را یک‌جا ببینید. برای انتخاب محصول، مشخصات و تصاویر مدل‌ها را بررسی کنید یا اگر طرح و ابعاد ویژه‌ای در نظر دارید، درخواست ساخت اختصاصی خود را ثبت کنید.</p>
-      <p>هدف ما ارائه محصولاتی است که در آن‌ها کیفیت چوب، دقت در خم‌کاری، استحکام اتصالات و زیبایی فرم در کنار هم قرار بگیرند. برای آشنایی بیشتر با روند کار، می‌توانید بخش‌های <a href="workshop.php">کارگاه</a>، <a href="factory-story.php">داستان کارخانه</a> و <a href="material-journey.php">مسیر مواد اولیه از درخت تا صندلی</a> را نیز ببینید.</p>
-      <p><a href="contact.php">تماس با آذر خمینه</a> | <a href="custom_order_request.php">ثبت درخواست ساخت اختصاصی</a></p>
     </div>
   </section>
 
