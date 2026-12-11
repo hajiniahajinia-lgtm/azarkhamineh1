@@ -1,2 +1,11 @@
-# azar_khamineh
-Azar Khamineh wooden furniture website
+# آذر خمینه ۱ | Azar Khamineh 1
+
+وب‌سایت آذر خمینه ۱.
+
+## راهنمای مخزن
+
+- استاندارد شاخه‌ها و ساختار پوشه‌ها: [docs/repository-structure.md](docs/repository-structure.md)
+- `main`: نسخه پایدار و شاخه انتشار
+- `develop`: یکپارچه‌سازی و بازبینی تغییرات
+
+فایل‌های اجرایی PHP فعلاً در ریشه نگهداری می‌شوند تا مسیر صفحات و includeها تغییر نکند. تنظیمات cPanel این مخزن، از جمله `.cpanel.yml`، مختص همین میزبان است و نباید با تنظیمات مخزن آذر خمینه جایگزین شود.
